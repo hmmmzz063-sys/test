@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Spiderlist — Todo Harian
 
-## Getting Started
+Aplikasi todo berbahasa Indonesia dengan antarmuka merah bergaya high-tech. Data disimpan dalam Google Sheets dan diakses melalui Google Apps Script.
 
-First, run the development server:
+> **Tanpa login:** semua pengunjung aplikasi berbagi satu daftar tugas dan dapat melihat, menambah, mengubah, serta menghapus tugas. Jangan gunakan untuk data pribadi atau sensitif.
+>
+> Tugas yang pernah tersimpan di `localStorage` browser sebelum integrasi ini tidak otomatis dipindahkan ke spreadsheet.
+
+## Integrasi Google Sheets
+
+1. Buat Google Spreadsheet baru, lalu buka **Extensions → Apps Script**.
+2. Ganti isi `Code.gs` dengan kode dari file [`code.gs`](./code.gs), lalu simpan.
+3. Di Apps Script buka **Project Settings → Script Properties** dan tambahkan:
+   - `API_TOKEN` — token acak panjang. Buat dari terminal dengan:
+     ```bash
+     node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+     ```
+4. Pilih fungsi `setup` di editor Apps Script dan klik **Run**. Setujui izin yang diminta. Fungsi ini membuat tab `Tasks` dan menyimpan ID spreadsheet.
+5. Klik **Deploy → New deployment → Web app**. Pilih **Execute as: Me** dan **Who has access: Anyone**, lalu deploy dan salin URL yang berakhiran `/exec`.
+6. Di folder proyek, salin `.env.example` menjadi `.env.local`, kemudian isi:
+   ```env
+   APPS_SCRIPT_URL=https://script.google.com/macros/s/DEPLOYMENT_ID/exec
+   APPS_SCRIPT_TOKEN=token-yang-sama-dengan-API_TOKEN
+   ```
+   Simpan file tersebut di server saja; jangan kirim token ke browser atau commit `.env.local`.
+7. Restart Next.js:
+   ```bash
+   npm run dev
+   ```
+
+Kolom tab `Tasks`: `id`, `title`, `priority`, `completed`, `createdAt`. Saat mengubah kode Apps Script setelah deployment, buka **Deploy → Manage deployments → Edit → New version → Deploy**.
+
+Apps Script menerima akses web publik agar server Next.js dapat memanggilnya, tetapi memeriksa `API_TOKEN`. API Next.js menyimpan token di server dan tidak mengirimkannya ke browser. Karena login tidak digunakan, endpoint aplikasi tetap membolehkan pengunjung mengubah daftar bersama.
+
+## Menjalankan aplikasi
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Fitur
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Tambah tugas dengan prioritas rendah, normal, atau tinggi.
+- Tandai selesai, hapus tugas, dan bersihkan tugas yang sudah selesai.
+- Cari tugas dan filter daftar berdasarkan status.
+- Data dibaca dan disimpan bersama di Google Sheets.
+- Layout responsif untuk desktop dan perangkat seluler.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Periksa kode dengan `npm run lint` dan buat production build dengan `npm run build`.
